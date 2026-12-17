@@ -1,6 +1,6 @@
 # Glass Home
 
-Android 13+ launcher: Material 3 Expressive style with liquid glass panels.
+Android 13+ launcher: One UI style layout with Material 3 Expressive shapes.
 
 ## Build
 - Android Studio: open this folder, let it sync, press Run.
