@@ -36,7 +36,8 @@ val systemApps = listOf(
     Icon("modules", "Modules", "🧩", 0xFF00897B),
     Icon("browser", "Browser", "🌐", 0xFF3949AB),
     Icon("notes", "Notes", "📝", 0xFFF9A825),
-    Icon("calc", "Calculator", "🧮", 0xFF43A047)
+    Icon("calc", "Calculator", "🧮", 0xFF43A047),
+    Icon("claude", "Claude", "C", 0xFFC15F3C)
 )
 
 fun allIcons(device: Device) = systemApps + catalog.filter { it.id in device.installed }
@@ -107,7 +108,7 @@ fun Home(device: Device, open: (String) -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (device.widgets) Widgets(device)
                 ModuleWidgets(device)
-                icons.filter { it.route.startsWith("web:") || it.route == "browser" || it.route == "notes" }
+                icons.filter { it.route.startsWith("web:") || it.route == "claude" || it.route == "browser" || it.route == "notes" }
                     .chunked(device.columns).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { AppIcon(it, device.look.icons, Modifier.weight(1f)) { open(it.route) } }

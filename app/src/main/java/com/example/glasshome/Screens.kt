@@ -40,6 +40,7 @@ fun AppScreen(route: String, device: Device, open: (String) -> Unit, lock: () ->
             Field(device.notes, "Write something", { device.writeNotes(it) }, Modifier.heightIn(min = 320.dp), false)
         }
         route == "calc" -> Page("Calculator") { Calculator() }
+        route == "claude" -> Web("https://claude.ai", false)
         route == "browser" -> Web("https://duckduckgo.com", true)
         route.startsWith("web:") -> catalog.firstOrNull { "web:${it.id}" == route }?.let { Web(it.url, false) }
     }
