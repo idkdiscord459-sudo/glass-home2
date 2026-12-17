@@ -1,14 +1,11 @@
-# Glass Home
+# Glass Phone
 
-Android 13+ launcher: One UI style layout with Material 3 Expressive shapes and liquid glass.
+A simulated phone inside one Android 13+ app: One UI layout, Material 3 Expressive shapes, liquid glass.
 
-## Build
-- Android Studio: open this folder, let it sync, press Run.
-- GitHub: push these files to a repository (including `.github`), open Actions,
-  and download `glass-home-apk` from the finished run.
+Download the APK from Releases. New builds come from GitHub Actions.
 
-## Use
-Install, press Home, choose Glass Home. Swipe up for all apps.
-Long-press an app to add or remove it from home. The first four pins form the dock.
-
-To switch back: Settings > Apps > Default apps > Home app.
+## Community store
+Themes are listed in `community/themes.json`, modules in `community/modules.json`.
+Submissions and removal requests arrive as issues. To publish one, add its JSON to the list;
+to remove it, delete that entry. Check that a removal request comes from the same GitHub
+account that submitted the item.
