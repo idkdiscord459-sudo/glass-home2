@@ -91,6 +91,7 @@ class Device(context: Context) {
     ); private set
     var photo by mutableStateOf(prefs.getString("photo", "") ?: ""); private set
     var liquid by mutableStateOf(prefs.getBoolean("liquid", true)); private set
+    var gestures by mutableStateOf(prefs.getBoolean("gestures", true)); private set
     var fontFile by mutableStateOf(prefs.getString("fontFile", "") ?: ""); private set
     var columns by mutableIntStateOf(prefs.getInt("columns", 4)); private set
     var widgets by mutableStateOf(prefs.getBoolean("widgets", true)); private set
@@ -121,6 +122,7 @@ class Device(context: Context) {
     fun tune(l: Look) { look = l; save { putString("look", l.json().toString()) } }
     fun usePhoto(path: String) { photo = path; save { putString("photo", path) } }
     fun useLiquid(v: Boolean) { liquid = v; save { putBoolean("liquid", v) } }
+    fun useGestures(v: Boolean) { gestures = v; save { putBoolean("gestures", v) } }
     fun useFontFile(path: String) { fontFile = path; save { putString("fontFile", path) } }
     fun grid(n: Int) { columns = n; save { putInt("columns", n) } }
     fun showWidgets(v: Boolean) { widgets = v; save { putBoolean("widgets", v) } }

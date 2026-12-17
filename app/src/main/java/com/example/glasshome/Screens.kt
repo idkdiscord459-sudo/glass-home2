@@ -13,6 +13,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,7 +57,13 @@ fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
     ) {
         Text(title, Modifier.padding(start = 12.dp, top = 40.dp, bottom = 24.dp), fontSize = 38.sp,
             fontWeight = FontWeight.Light)
-        content()
+        val entrance = remember { MutableTransitionState(false).apply { targetState = true } }
+        AnimatedVisibility(
+            visibleState = entrance,
+            enter = slideInVertically(spring(0.75f, 300f)) { it / 8 } + fadeIn()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        }
     }
 }
 
@@ -99,6 +108,13 @@ fun SettingsScreen(device: Device, open: (String) -> Unit, lock: () -> Unit, res
         Slider(device.look.glass, { device.tune(device.look.copy(glass = it)) })
     }
     FontChooser(device)
+    Text("Navigation", fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill("Gestures", device.gestures) { device.useGestures(true) }
+        Pill("Buttons", !device.gestures) { device.useGestures(false) }
+    }
+    Text(if (device.gestures) "Swipe up or tap the bar to go home. Hold it to lock." else "Back, Home and Lock buttons.",
+        style = MaterialTheme.typography.bodySmall)
     Text("Icon style", fontWeight = FontWeight.Bold)
     Box(Modifier.horizontalScroll(rememberScrollState())) { IconStyles(device) }
     Card("Themes", "Browse, create and share", { open("themes") })

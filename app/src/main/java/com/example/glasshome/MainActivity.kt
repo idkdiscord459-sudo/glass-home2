@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
@@ -117,25 +118,39 @@ fun Phone(device: Device, reset: () -> Unit) {
             ) {
                 if (!inApp) StatusBar(device)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (!device.setupDone) {
-                        Setup(device)
-                    } else if (locked) {
-                        Lock(device) { locked = false; screen = "home" }
-                    } else {
-                        AnimatedContent(
-                            screen,
-                            transitionSpec = {
-                                (scaleIn(spring(0.75f, 400f), 0.85f) + fadeIn()) togetherWith fadeOut()
-                            },
-                            label = "screen"
-                        ) { current ->
-                            if (current == "home") Home(device) { screen = it }
-                            else AppScreen(current, device, { screen = it }, { locked = true }, reset)
+                    AnimatedContent(
+                        if (!device.setupDone) "setup" else if (locked) "lock" else "phone",
+                        transitionSpec = {
+                            if (initialState == "lock")
+                                (scaleIn(spring(0.7f, 250f), 0.8f) + fadeIn()) togetherWith
+                                    (slideOutVertically { -it / 3 } + fadeOut())
+                            else (fadeIn() + scaleIn(initialScale = 1.08f)) togetherWith fadeOut()
+                        },
+                        label = "state"
+                    ) { state ->
+                        when (state) {
+                            "setup" -> Setup(device)
+                            "lock" -> Lock(device) { locked = false; screen = "home" }
+                            else -> AnimatedContent(
+                                screen,
+                                transitionSpec = {
+                                    (scaleIn(spring(0.75f, 400f), 0.75f) + fadeIn()) togetherWith
+                                        (scaleOut(targetScale = 1.05f) + fadeOut())
+                                },
+                                label = "screen"
+                            ) { current ->
+                                if (current == "home") Home(device) { screen = it }
+                                else AppScreen(current, device, { screen = it }, { locked = true }, reset)
+                            }
                         }
                     }
                 }
-                if (inApp) HomeHandle { screen = "home" }
-                else if (device.setupDone && !locked) NavBar({ screen = "home" }, { locked = true })
+                if (device.setupDone && !locked) {
+                    AnimatedContent(device.gestures, label = "navigation") { gestures ->
+                        if (gestures) HomeHandle({ screen = "home" }, { locked = true })
+                        else NavBar({ screen = "home" }, { locked = true })
+                    }
+                }
             }
         }
         }
@@ -156,17 +171,20 @@ fun StatusBar(device: Device) {
 
 @Composable
 fun NavBar(home: () -> Unit, lock: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Pill("‹ Back") { back?.onBackPressed() }
         Pill("Home", onClick = home)
         Pill("Lock", onClick = lock)
     }
 }
 
-/** A slim gesture bar: tap or swipe up to leave a fullscreen app. */
+/** A slim gesture bar: tap or swipe up to go home, hold to lock. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeHandle(home: () -> Unit) {
+fun HomeHandle(home: () -> Unit, lock: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().height(22.dp).swipeUp(home).clickable(onClick = home),
+        Modifier.fillMaxWidth().height(22.dp).swipeUp(home).combinedClickable(onClick = home, onLongClick = lock),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.width(120.dp).height(5.dp).clip(CircleShape).background(Color.White.copy(0.85f)))
@@ -185,7 +203,21 @@ fun Setup(device: Device) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(Modifier.size(120.dp).clip(clockShape(9)).background(Color.White.copy(0.9f)))
-        when (step) {
+        AnimatedContent(
+            step,
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(spring(0.8f, 300f)) { dir * it } + fadeIn()) togetherWith
+                    (slideOutHorizontally { -dir * it } + fadeOut())
+            },
+            label = "step"
+        ) { current ->
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+        when (current) {
             0 -> {
                 Text("Welcome", fontSize = 44.sp, fontWeight = FontWeight.Black)
                 Text("Let's set up your new phone.")
@@ -205,6 +237,8 @@ fun Setup(device: Device) {
                 Text("Leave it empty to unlock with a swipe.")
                 PinField(pin) { pin = it }
             }
+        }
+        }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step > 0) Pill("Back") { step-- }

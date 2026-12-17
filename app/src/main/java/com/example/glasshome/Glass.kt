@@ -3,7 +3,12 @@ package com.example.glasshome
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -187,13 +192,19 @@ fun Card(title: String, subtitle: String = "", onClick: (() -> Unit)? = null, tr
 
 @Composable
 fun Pill(text: String, selected: Boolean = false, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(0.4f, 500f), label = "press")
+    val background by animateColorAsState(Color.White.copy(alpha = if (selected) 0.9f else 0.2f), label = "fill")
+    val ink by animateColorAsState(if (selected) Color.Black else Color.White, label = "ink")
     Text(
         text,
-        Modifier.clip(CircleShape)
-            .background(Color.White.copy(alpha = if (selected) 0.9f else 0.2f))
-            .clickable(onClick = onClick)
+        Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(background)
+            .clickable(interactionSource = source, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
-        color = if (selected) Color.Black else Color.White,
+        color = ink,
         fontWeight = FontWeight.SemiBold
     )
 }

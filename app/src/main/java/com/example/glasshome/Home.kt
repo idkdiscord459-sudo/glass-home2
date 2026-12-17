@@ -3,6 +3,7 @@
 package com.example.glasshome
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
@@ -81,7 +82,15 @@ fun Home(device: Device, open: (String) -> Unit) {
     val icons = allIcons(device)
     BackHandler(drawer || editing) { drawer = false; editing = false }
 
-    if (drawer) {
+    AnimatedContent(
+        drawer,
+        transitionSpec = {
+            (slideInVertically(spring(0.8f, 350f)) { if (targetState) it / 2 else -it / 6 } + fadeIn()) togetherWith
+                fadeOut()
+        },
+        label = "drawer"
+    ) { showing ->
+    if (showing) {
         Glass(Modifier.fillMaxSize(), corner = 40.dp) {
             Column(Modifier.fillMaxSize().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Field(query, "Search", { query = it })
@@ -116,7 +125,14 @@ fun Home(device: Device, open: (String) -> Unit) {
                         }
                     }
             }
-            if (editing) {
+            AnimatedContent(
+                editing,
+                transitionSpec = {
+                    (slideInVertically(spring(0.7f, 400f)) { it / 2 } + fadeIn()) togetherWith fadeOut()
+                },
+                label = "options"
+            ) { options ->
+            if (options) {
                 Glass(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Home screen", fontWeight = FontWeight.Bold)
@@ -141,6 +157,7 @@ fun Home(device: Device, open: (String) -> Unit) {
                     Text("Search", Modifier.padding(horizontal = 32.dp, vertical = 9.dp), fontSize = 13.sp)
                 }
             }
+            }
             Glass(Modifier.fillMaxWidth(), corner = 34.dp) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                     systemApps.take(4).forEach {
@@ -149,6 +166,7 @@ fun Home(device: Device, open: (String) -> Unit) {
                 }
             }
         }
+    }
     }
 }
 
