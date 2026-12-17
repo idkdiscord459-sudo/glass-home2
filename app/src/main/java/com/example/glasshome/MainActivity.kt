@@ -3,13 +3,14 @@ package com.example.glasshome
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.CircleShape
-import android.view.WindowManager
 import android.os.BatteryManager
 import android.content.IntentFilter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.activity.ComponentActivity
@@ -67,16 +68,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val context = LocalContext.current
-            val scheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context)
-                else dynamicLightColorScheme(context)
-            // Blur the system wallpaper behind the drawer on devices that support it.
-            LaunchedEffect(drawerOpen) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window.attributes = window.attributes.apply {
-                    blurBehindRadius = if (drawerOpen) 120 else 0
-                }
-            }
-            MaterialTheme(colorScheme = scheme) {
+            MaterialTheme(colorScheme = dynamicDarkColorScheme(context)) {
                 Launcher(apps, pins, drawerOpen, { drawerOpen = it }, ::togglePin)
             }
         }
@@ -116,10 +108,19 @@ fun Launcher(
     togglePin: (App) -> Unit
 ) {
     BackHandler { setOpen(false) }
-    val scrim by animateFloatAsState(if (open) 0.45f else 0f, label = "scrim")
+    val colors = MaterialTheme.colorScheme
+    val phase = animateFloatAsState(
+        if (open) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 60f), label = "phase"
+    )
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim))) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val full = with(LocalDensity.current) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+        Canvas(Modifier.fillMaxSize()) { wallpaper(full, phase.value, colors) }
+
+        CompositionLocalProvider(
+            LocalBackdrop provides Backdrop(full) { phase.value },
+            LocalContentColor provides Color.White
+        ) {
             AnimatedVisibility(!open, enter = fadeIn() + scaleIn(initialScale = 0.92f),
                 exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
                 Home(apps, pins, { setOpen(true) }, togglePin)
@@ -147,7 +148,6 @@ private fun Modifier.verticalSwipe(threshold: Float, onSwipe: () -> Unit): Modif
 @Composable
 fun Home(apps: List<App>, pins: List<String>, openDrawer: () -> Unit, togglePin: (App) -> Unit) {
     val pinned = pins.mapNotNull { key -> apps.firstOrNull { it.key == key } }
-    val colors = MaterialTheme.colorScheme
 
     Column(
         Modifier
@@ -165,21 +165,13 @@ fun Home(apps: List<App>, pins: List<String>, openDrawer: () -> Unit, togglePin:
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Text(
-            "Search",
-            Modifier
-                .padding(bottom = 14.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.3f))
-                .clickable(onClick = openDrawer)
-                .padding(horizontal = 28.dp, vertical = 8.dp),
-            fontSize = 13.sp
-        )
+        Glass(Modifier.padding(bottom = 14.dp).clickable(onClick = openDrawer), corner = 20.dp) {
+            Text("Search", Modifier.padding(horizontal = 32.dp, vertical = 10.dp), fontSize = 13.sp)
+        }
+        Glass(Modifier.fillMaxWidth(), corner = 34.dp) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(34.dp))
-                .background(colors.surfaceContainer.copy(alpha = 0.55f))
                 .padding(vertical = 12.dp)
                 .heightIn(min = 60.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -187,6 +179,7 @@ fun Home(apps: List<App>, pins: List<String>, openDrawer: () -> Unit, togglePin:
             pinned.take(4).forEach {
                 AppIcon(it, true, togglePin, Modifier.weight(1f), showLabel = false)
             }
+        }
         }
     }
 }
@@ -209,12 +202,12 @@ fun Widgets() {
     var taps by remember { mutableIntStateOf(0) }
     val spin by animateFloatAsState(taps * 45f, spring(0.45f, 120f), label = "spin")
     val colors = MaterialTheme.colorScheme
-    val card = colors.surfaceContainer.copy(alpha = 0.88f)
 
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // One UI style wide card: large thin time on the left, Expressive date shape on the right.
+        Glass(Modifier.fillMaxWidth(), corner = 32.dp) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(card)
+            Modifier.fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -231,11 +224,12 @@ fun Widgets() {
                     fontWeight = FontWeight.Black, color = colors.onPrimaryContainer)
             }
         }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
+            Glass(Modifier.weight(1f), corner = 32.dp) {
             Column(
-                Modifier.weight(1f).height(112.dp).clip(RoundedCornerShape(32.dp))
-                    .background(card).padding(22.dp),
+                Modifier.fillMaxWidth().height(112.dp).padding(22.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Battery  $battery%", fontWeight = FontWeight.SemiBold, color = colors.onSurface)
@@ -243,6 +237,7 @@ fun Widgets() {
                     progress = { battery / 100f },
                     modifier = Modifier.fillMaxWidth().height(14.dp)
                 )
+            }
             }
             Box(
                 Modifier.size(112.dp).clip(cookie(4, 0.12f)).background(colors.tertiaryContainer)
@@ -310,9 +305,13 @@ fun Drawer(apps: List<App>, pins: List<String>, close: () -> Unit, togglePin: (A
     var query by remember { mutableStateOf("") }
     val shown = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
 
-    Column(
+    Glass(
         Modifier.fillMaxSize().verticalSwipe(120f, close).systemBarsPadding().imePadding()
-            .padding(16.dp),
+            .padding(8.dp),
+        corner = 40.dp
+    ) {
+    Column(
+        Modifier.fillMaxSize().padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         BasicTextField(
@@ -360,4 +359,5 @@ fun Drawer(apps: List<App>, pins: List<String>, close: () -> Unit, togglePin: (A
             }
         }
     }
+}
 }

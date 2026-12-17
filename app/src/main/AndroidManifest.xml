@@ -5,7 +5,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:label="Glass Home" android:theme="@android:style/Theme.Material.Wallpaper.NoTitleBar">
+    <application android:label="Glass Home" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTask" android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustResize">
