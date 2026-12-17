@@ -100,10 +100,14 @@ fun Phone(device: Device, reset: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = with(LocalDensity.current) { Size(maxWidth.toPx(), maxHeight.toPx()) }
-        val backdrop = Backdrop(full, device.look, photo)
+        val backdrop = Backdrop(full, device.look, photo, device.liquid)
         Canvas(Modifier.fillMaxSize()) { wallpaper(backdrop) }
 
-        CompositionLocalProvider(LocalBackdrop provides backdrop, LocalContentColor provides Color.White) {
+        val family = rememberFont(device)
+        val everywhere = if (device.look.fontEverywhere) family else null
+        CompositionLocalProvider(LocalBackdrop provides backdrop, LocalContentColor provides Color.White,
+            LocalClockFont provides family) {
+        AppFont(everywhere) {
             Column(Modifier.fillMaxSize().displayCutoutPadding().imePadding().padding(horizontal = 12.dp)) {
                 StatusBar(device)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -127,6 +131,7 @@ fun Phone(device: Device, reset: () -> Unit) {
                 if (device.setupDone && !locked) NavBar({ screen = "home" }, { locked = true })
             }
         }
+        }
     }
 }
 
@@ -135,7 +140,8 @@ fun StatusBar(device: Device) {
     val now = rememberNow()
     val level = battery()
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            fontFamily = LocalClockFont.current)
         Spacer(Modifier.weight(1f))
         Text("${device.owner.ifEmpty { "Glass" }}'s phone  $level%", fontSize = 13.sp)
     }
@@ -225,7 +231,7 @@ fun Lock(device: Device, unlock: () -> Unit) {
             Box(Modifier.fillMaxSize().clip(clockShape(device.look.clock)).background(Color.White.copy(0.88f)))
             Text(
                 now.format(DateTimeFormatter.ofPattern("HH\nmm")), fontSize = 76.sp, lineHeight = 76.sp,
-                fontWeight = FontWeight.Black, color = Color(0xFF15151F)
+                fontWeight = FontWeight.Black, color = Color(0xFF15151F), fontFamily = LocalClockFont.current
             )
         }
         Spacer(Modifier.height(16.dp))

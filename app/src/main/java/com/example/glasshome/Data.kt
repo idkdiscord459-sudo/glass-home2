@@ -14,11 +14,14 @@ data class Look(
     val colors: List<String>,
     val glass: Float = 0.6f,
     val icons: Int = 0,
-    val clock: Int = 9
+    val clock: Int = 9,
+    val font: String = "default",
+    val fontEverywhere: Boolean = false
 ) {
     fun json(): JSONObject = JSONObject().put("name", name).put("author", author)
         .put("colors", JSONArray(colors)).put("glass", glass.toDouble())
         .put("icons", icons).put("clock", clock)
+        .put("font", font).put("fontEverywhere", fontEverywhere)
 
     companion object {
         fun from(o: JSONObject): Look {
@@ -28,7 +31,9 @@ data class Look(
             return Look(
                 o.getString("name").take(30), o.optString("author", "unknown").take(30), colors,
                 o.optDouble("glass", 0.6).toFloat().coerceIn(0f, 1f),
-                o.optInt("icons").coerceIn(0, 3), o.optInt("clock", 9).coerceIn(0, 12)
+                o.optInt("icons").coerceIn(0, 3), o.optInt("clock", 9).coerceIn(0, 12),
+                o.optString("font", "default").takeIf { it in fontNames || it == "custom" } ?: "default",
+                o.optBoolean("fontEverywhere")
             )
         }
     }
@@ -45,6 +50,12 @@ data class Mod(val name: String, val author: String, val code: String, val enabl
         )
     }
 }
+
+// Built-in fonts, mapped to Android system families.
+val fontNames = linkedMapOf(
+    "default" to "sans-serif", "serif" to "serif", "mono" to "monospace",
+    "condensed" to "sans-serif-condensed", "casual" to "casual", "cursive" to "cursive"
+)
 
 val builtInLooks = listOf(
     Look("Aurora", "Glass Home", listOf("#5B7CFF", "#B45CFF", "#2ED9C3")),
@@ -79,6 +90,8 @@ class Device(context: Context) {
             ?: builtInLooks[0]
     ); private set
     var photo by mutableStateOf(prefs.getString("photo", "") ?: ""); private set
+    var liquid by mutableStateOf(prefs.getBoolean("liquid", true)); private set
+    var fontFile by mutableStateOf(prefs.getString("fontFile", "") ?: ""); private set
     var columns by mutableIntStateOf(prefs.getInt("columns", 4)); private set
     var widgets by mutableStateOf(prefs.getBoolean("widgets", true)); private set
     var notes by mutableStateOf(prefs.getString("notes", "") ?: ""); private set
@@ -107,6 +120,8 @@ class Device(context: Context) {
     fun wear(l: Look) { tune(l); usePhoto("") }
     fun tune(l: Look) { look = l; save { putString("look", l.json().toString()) } }
     fun usePhoto(path: String) { photo = path; save { putString("photo", path) } }
+    fun useLiquid(v: Boolean) { liquid = v; save { putBoolean("liquid", v) } }
+    fun useFontFile(path: String) { fontFile = path; save { putString("fontFile", path) } }
     fun grid(n: Int) { columns = n; save { putInt("columns", n) } }
     fun showWidgets(v: Boolean) { widgets = v; save { putBoolean("widgets", v) } }
     fun writeNotes(v: String) { notes = v; save { putString("notes", v) } }

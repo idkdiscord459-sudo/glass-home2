@@ -104,7 +104,8 @@ fun Themes(device: Device) {
                 onValueChange = { device.tune(device.look.copy(clock = it.toInt())) },
                 valueRange = 0f..12f, steps = 11
             )
-            Text("The theme also saves your current glass strength and icon style.")
+            FontChooser(device)
+            Text("The theme also saves your font choice, glass strength and icon style.")
             Pill("Save theme", true) {
                 val parts = colors.trim().split(Regex("\\s+"))
                 if (name.isNotBlank() && parts.size == 3 && parts.all { it.matches(Regex("#[0-9a-fA-F]{6}")) }) {

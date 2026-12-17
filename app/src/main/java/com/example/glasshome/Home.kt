@@ -169,14 +169,16 @@ fun Widgets(device: Device) {
     Glass(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 56.sp, fontWeight = FontWeight.Light)
+                Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 56.sp, fontWeight = FontWeight.Light,
+                    fontFamily = LocalClockFont.current)
                 Text(now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")))
             }
             Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin }
                     .clip(clockShape(device.look.clock)).background(Color.White.copy(0.9f))
                     .clickable { taps++ })
-                Text(now.dayOfMonth.toString(), fontSize = 32.sp, fontWeight = FontWeight.Black, color = Color(0xFF15151F))
+                Text(now.dayOfMonth.toString(), fontSize = 32.sp, fontWeight = FontWeight.Black, color = Color(0xFF15151F),
+                    fontFamily = LocalClockFont.current)
             }
         }
     }

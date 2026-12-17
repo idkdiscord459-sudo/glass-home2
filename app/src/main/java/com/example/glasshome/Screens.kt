@@ -91,8 +91,14 @@ fun SettingsScreen(device: Device, open: (String) -> Unit, lock: () -> Unit, res
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
-    Text("Glass strength", fontWeight = FontWeight.Bold)
-    Slider(device.look.glass, { device.tune(device.look.copy(glass = it)) })
+    Card("Liquid glass", if (device.liquid) "On" else "Off, using solid panels") {
+        Switch(checked = device.liquid, onCheckedChange = { device.useLiquid(it) })
+    }
+    if (device.liquid) {
+        Text("Glass strength", fontWeight = FontWeight.Bold)
+        Slider(device.look.glass, { device.tune(device.look.copy(glass = it)) })
+    }
+    FontChooser(device)
     Text("Icon style", fontWeight = FontWeight.Bold)
     Box(Modifier.horizontalScroll(rememberScrollState())) { IconStyles(device) }
     Card("Themes", "Browse, create and share", { open("themes") })

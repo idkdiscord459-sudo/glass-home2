@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlin.math.*
@@ -47,7 +48,8 @@ fun squircle(morph: Float = 0f, lobes: Int = 8, depth: Float = 0.08f): Shape = G
 fun clockShape(lobes: Int): Shape =
     if (lobes < 3) squircle() else squircle(1f, lobes, if (lobes < 6) 0.12f else 0.07f)
 
-class Backdrop(val size: Size, val look: Look, val photo: ImageBitmap?)
+class Backdrop(val size: Size, val look: Look, val photo: ImageBitmap?, val liquid: Boolean)
+val LocalClockFont = compositionLocalOf<FontFamily?> { null }
 val LocalBackdrop = staticCompositionLocalOf<Backdrop> { error("No backdrop") }
 
 fun DrawScope.wallpaper(b: Backdrop) {
@@ -121,6 +123,15 @@ fun Glass(
     val shader = remember { RuntimeShader(LENS) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val shape = RoundedCornerShape(corner)
+
+    // Liquid glass off: a plain solid panel, with no blur or refraction.
+    if (!backdrop.liquid) {
+        Box(modifier) {
+            Box(Modifier.matchParentSize().clip(shape).background(Color(0xE61C1C28)))
+            content()
+        }
+        return
+    }
 
     Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
         Box(
