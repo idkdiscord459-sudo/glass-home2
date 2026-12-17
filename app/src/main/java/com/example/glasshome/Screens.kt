@@ -49,7 +49,7 @@ fun AppScreen(route: String, device: Device, open: (String) -> Unit, lock: () ->
 @Composable
 fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(title, Modifier.padding(start = 12.dp, top = 40.dp, bottom = 24.dp), fontSize = 38.sp,
@@ -168,7 +168,7 @@ fun Web(start: String, addressBar: Boolean) {
                 }
             },
             onRelease = { it.destroy() },
-            modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            modifier = Modifier.weight(1f).fillMaxWidth()
         )
     }
 }

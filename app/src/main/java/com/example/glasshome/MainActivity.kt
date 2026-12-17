@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -108,8 +109,13 @@ fun Phone(device: Device, reset: () -> Unit) {
         CompositionLocalProvider(LocalBackdrop provides backdrop, LocalContentColor provides Color.White,
             LocalClockFont provides family) {
         AppFont(everywhere) {
-            Column(Modifier.fillMaxSize().displayCutoutPadding().imePadding().padding(horizontal = 12.dp)) {
-                StatusBar(device)
+            // Open apps take the whole screen: no status bar, navigation buttons or side margins.
+            val inApp = device.setupDone && !locked && screen != "home"
+            Column(
+                Modifier.fillMaxSize().displayCutoutPadding().imePadding()
+                    .padding(horizontal = if (inApp) 0.dp else 12.dp)
+            ) {
+                if (!inApp) StatusBar(device)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!device.setupDone) {
                         Setup(device)
@@ -128,7 +134,8 @@ fun Phone(device: Device, reset: () -> Unit) {
                         }
                     }
                 }
-                if (device.setupDone && !locked) NavBar({ screen = "home" }, { locked = true })
+                if (inApp) HomeHandle { screen = "home" }
+                else if (device.setupDone && !locked) NavBar({ screen = "home" }, { locked = true })
             }
         }
         }
@@ -152,6 +159,17 @@ fun NavBar(home: () -> Unit, lock: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         Pill("Home", onClick = home)
         Pill("Lock", onClick = lock)
+    }
+}
+
+/** A slim gesture bar: tap or swipe up to leave a fullscreen app. */
+@Composable
+fun HomeHandle(home: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(22.dp).swipeUp(home).clickable(onClick = home),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.width(120.dp).height(5.dp).clip(CircleShape).background(Color.White.copy(0.85f)))
     }
 }
 
